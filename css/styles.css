@@ -1058,3 +1058,58 @@ body.modal-open {
   color: var(--text);
   font-weight: 600;
 }
+
+/* ---------- Исправление полей дат для iOS / Safari ---------- */
+
+/* Базовая настройка для всех input с типом date */
+input[type="date"] {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  /* Удобная зона нажатия для пальца */
+  -webkit-appearance: none;
+  appearance: none;
+  /* Убираем стандартную иконку календаря в некоторых браузерах, 
+     чтобы она не перекрывала наш текст */
+  padding-right: 12px;
+}
+
+/* Фикс невидимого текста в WebKit (Chrome, Safari) */
+input[type="date"]::-webkit-datetime-edit {
+  color: var(--text);
+}
+
+input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  color: var(--text);
+}
+
+/* Выравнивание текста по левому краю (в iOS по умолчанию по центру) */
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+/* Делаем пустое поле (placeholder) чуть тусклее, как в остальных инпутах */
+input[type="date"]:invalid::-webkit-datetime-edit,
+input[type="date"]:invalid::-webkit-date-and-time-value {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+/* Настройка иконки календаря (для WebKit) */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+  /* Если иконка черная и не видна на темном фоне, можно сделать её инверсию: */
+  filter: invert(1);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Для Firefox (на всякий случай) */
+input[type="date"] {
+  color-scheme: dark;
+  /* Указывает браузеру, что тема темная */
+}
