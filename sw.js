@@ -1,64 +1,75 @@
-const CACHE = 'flydget-ui-cache-v1';
+/* Учёт расходов — Service Worker.
+   Кэш-first для оболочки приложения, чтобы работать без интернета.
+   При изменении файлов проекта — увеличьте CACHE_VERSION. */
 
-const FILES = [
-    '/',
-    '/index.html',
-    '/logo.png',
-    '/index.css',
-    '/manifest.json',
+const CACHE_VERSION = 'v1';
+const CACHE_NAME = 'expenses-' + CACHE_VERSION;
 
-    '/app/index.html',
-    '/app/style.css',
-    '/app/script.js',
-    '/app/chart.js',
-    '/app/localforage.min.js',
-
-    '/app/imgs/mobile_4.jpg',
-    '/app/imgs/mobile_3.jpg',
-    '/app/imgs/mobile_2.jpg',
-    '/app/imgs/mobile_1.jpg',
-
-    '/app/imgs/desktop_4.jpg',
-    '/app/imgs/desktop_3.jpg',
-    '/app/imgs/desktop_2.jpg',
-    '/app/imgs/desktop_1.jpg',
-
-    '/app/imgs/logo48.png',
-    '/app/imgs/logo72.png',
-    '/app/imgs/logo96.png',
-    '/app/imgs/logo144.png',
-    '/app/imgs/logo168.png',
-    '/app/imgs/logo192.png',
-    '/app/imgs/logo512.png'
+const ASSETS = [
+    './',
+    './index.html',
+    './manifest.json',
+    './css/styles.css',
+    './js/config.js',
+    './js/utils.js',
+    './js/db.js',
+    './js/store.js',
+    './js/chart.js',
+    './js/sounds.js',
+    './js/ui.js',
+    './js/app.js',
+    './icons/icon.svg',
+    './icons/icon-maskable.svg',
 ];
 
-self.addEventListener('install', event => {
+/* Установка: кэшируем всё сразу. */
+self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE)
-            .then(cache => cache.addAll(FILES))
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(ASSETS))
+            .then(() => self.skipWaiting())
     );
 });
 
-self.addEventListener('activate', event => {
+/* Активация: удаляем старые версии кэша. */
+self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys().then(keys =>
-            Promise.all(
-                keys
-                    .filter(key => key !== CACHE)
-                    .map(key => caches.delete(key))
-            )
-        )
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+            ))
+            .then(() => self.clients.claim())
     );
 });
 
-self.addEventListener('fetch', event => {
+/* Fetch: навигация — сеть, при офлайне — index.html;
+   статика — cache-first. */
+self.addEventListener('fetch', (event) => {
+    const req = event.request;
+    if (req.method !== 'GET') return;
+
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return;
+
+    if (req.mode === 'navigate') {
+        event.respondWith(
+            fetch(req).catch(() => caches.match('./index.html'))
+        );
+        return;
+    }
+
     event.respondWith(
-        caches.match(event.request)
-            .then(cached => {
-                if (cached) {
-                    return cached;
-                }
-                return fetch(event.request);
-            })
+        caches.match(req).then((hit) => {
+            if (hit) return hit;
+            return fetch(req)
+                .then((res) => {
+                    if (res && res.ok) {
+                        const clone = res.clone();
+                        caches.open(CACHE_NAME).then((c) => c.put(req, clone));
+                    }
+                    return res;
+                })
+                .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
+        })
     );
 });

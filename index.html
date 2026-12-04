@@ -1,117 +1,279 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Flydget — все расходы в твоем кармане.</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-    <link rel="icon" type="image/x-icon" href="/logo.png" />
-    <link rel="stylesheet" href="/index.css" />
-    <script src="/sw.js"></script>
+    <meta charset="UTF-8">
+    <title>Учёт расходов</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0c10">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
+
 <body>
-    <header>
-        <nav>
-            <h1 class="flydgetTitle">Flydget</h1>
-        </nav>
-    <nav>
-        <a class="flydgetButton" href="/app">Начать</a>
-        <select>
-            <option>ru</option>
-        </select>
-    </nav>
+
+    <header class="topbar">
+        <div class="topbar__inner">
+            <div class="brand">
+                <span class="brand__logo">₽</span>
+                <span class="brand__name">Расходы</span>
+            </div>
+
+            <div class="topbar__accounts" id="account-chips"></div>
+
+            <button class="icon-btn" id="btn-settings" title="Настройки" aria-label="Настройки">⚙</button>
+        </div>
     </header>
-    <section class="description">
-    <span>Встречайте приложение для учета ваших повседневных расходов</span>
-    <img src="/app/imgs/desktop_3.png" alt="">
-    </section>
-    <section class="advantages">
-    <h2 class="bigTitle">Почему Flydget?</h2>
-    <div class="advantagesCont">
-        <!-- <div class="advantage">
-            <span class="material-symbols-outlined">wifi_off</span>
-            <span class="advantageTitle">Работает оффлайн</span>
-            <span class="advantageDescription">Вам нужно зайти в приложение один раз и оно будет работать без интернета.</span>
-        </div> -->
-        <div class="advantage">
-        <span class="material-symbols-outlined">sd_card</span>
-        <span class="advantageTitle">Все данные у вас</span>
-        <span class="advantageDescription">Информация хранится на вашем устройстве и никто не может получить к ним доступ извне.</span>
+
+    <main class="layout">
+        <div class="bento">
+
+            <!-- Обзор -->
+            <section class="card card--summary">
+                <div class="card__head">
+                    <h2 class="card__title" id="summary-title">Обзор</h2>
+                    <span class="badge" id="summary-badge">Обычный</span>
+                </div>
+                <div class="stats" id="summary-stats"></div>
+                <div class="progress" id="summary-progress">
+                    <div class="progress__bar" id="summary-bar"></div>
+                </div>
+                <p class="hint" id="summary-hint"></p>
+            </section>
+
+            <!-- Статистика -->
+            <section class="card card--chart">
+                <div class="card__head">
+                    <h2 class="card__title">Статистика</h2>
+                    <div class="seg" id="chart-modes">
+                        <button class="seg__btn is-active" data-mode="category">Категории</button>
+                        <button class="seg__btn" data-mode="month">Месяцы</button>
+                    </div>
+                </div>
+                <div class="chart-wrap"><canvas id="chart"></canvas></div>
+            </section>
+
+            <!-- Счета -->
+            <section class="card card--accounts">
+                <div class="card__head">
+                    <h2 class="card__title">Счета</h2>
+                    <button class="btn btn--ghost btn--sm" id="btn-add-account">+ Счёт</button>
+                </div>
+                <div class="accounts" id="accounts-list"></div>
+            </section>
+
+            <!-- Действия и фильтры -->
+            <section class="card card--controls">
+                <div class="card__head">
+                    <h2 class="card__title">Действия</h2>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn--primary" id="btn-add-tx">+ Расход</button>
+                    <button class="btn btn--ghost" id="btn-topup">Пополнить бюджет</button>
+                    <button class="btn btn--ghost" id="btn-toggle-filters">Фильтры</button>
+                </div>
+
+                <div class="filters" id="filters" hidden>
+                    <div class="filters__grid">
+                        <label class="field"><span>Сумма от</span>
+                            <input type="number" id="f-min" min="0" step="0.01" placeholder="0">
+                        </label>
+                        <label class="field"><span>Сумма до</span>
+                            <input type="number" id="f-max" min="0" step="0.01" placeholder="∞">
+                        </label>
+                        <label class="field"><span>Категория</span>
+                            <select id="f-cat">
+                                <option value="">Все категории</option>
+                            </select>
+                        </label>
+                        <label class="field"><span>Дата с</span>
+                            <input type="date" id="f-from">
+                        </label>
+                        <label class="field"><span>Дата по</span>
+                            <input type="date" id="f-to">
+                        </label>
+                        <button class="btn btn--ghost btn--sm" id="btn-reset-filters">Сбросить</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Список записей -->
+            <section class="card card--list">
+                <div class="card__head">
+                    <h2 class="card__title">Записи</h2>
+                    <span class="muted" id="list-count"></span>
+                </div>
+
+                <div class="tx-head" id="tx-head">
+                    <button class="tx-sort" data-sort="name">Название <span class="arrow"></span></button>
+                    <span class="tx-head__label">Категория</span>
+                    <button class="tx-sort tx-sort--right" data-sort="amount">Сумма <span class="arrow"></span></button>
+                    <span class="tx-head__label">Дата</span>
+                    <span></span>
+                </div>
+
+                <div id="tx-list" class="tx-list"></div>
+
+                <button class="btn btn--ghost btn--block" id="btn-load-earlier" hidden></button>
+            </section>
+
         </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">devices</span>
-        <span class="advantageTitle">Адаптивность</span>
-        <span class="advantageDescription">Управляйте своими расходами на любом устройстве.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">money_off</span>
-        <span class="advantageTitle">Бесплатно</span>
-        <span class="advantageDescription">Вы не платите за пользование.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">web_asset</span>
-        <span class="advantageTitle">Удобный интерфейс</span>
-        <span class="advantageDescription">Интуитивно понятное управление.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">wifi_protected_setup</span>
-        <span class="advantageTitle">Мобильность</span>
-        <span class="advantageDescription">Вы можете перенести данные с одного устройства на другое в пару кликов.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">analytics</span>
-        <span class="advantageTitle">Визуализация</span>
-        <span class="advantageDescription">Получайте аналитику ваших расходов в реальном времени.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">file_download_off</span>
-        <span class="advantageTitle">Web</span>
-        <span class="advantageDescription">Вам не нужно ничего скачивать.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">calculate</span>
-        <span class="advantageTitle">Калькуляция</span>
-        <span class="advantageDescription">От вас требуется лишь ввести данные. Система все подсчитает автоматически.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">file_upload_off</span>
-        <span class="advantageTitle">Анонимность</span>
-        <span class="advantageDescription">Мы не храним ваши данные. Вся база данных находится у вас в браузере.</span>
-        </div>
-        <div class="advantage">
-        <span class="material-symbols-outlined">language</span>
-        <span class="advantageTitle">Мультиязычность</span>
-        <span class="advantageDescription">Приложение доступно на нескольких языках (на данный момент в разработке).</span>
+    </main>
+
+    <!-- ============ МОДАЛЬНЫЕ ОКНА ============ -->
+
+    <!-- Онбординг -->
+    <div class="modal modal--locked" id="modal-onboarding" hidden>
+        <div class="modal__card">
+            <h2 class="modal__title">Добро пожаловать 👋</h2>
+            <p class="modal__text">Создайте первый счёт и укажите сумму бюджета.</p>
+            <form id="form-onboarding" class="form" autocomplete="off">
+                <label class="field"><span>Название счёта</span>
+                    <input name="name" value="Основной счёт" maxlength="40" required>
+                </label>
+                <label class="field"><span>Валюта</span>
+                    <select name="currency" data-currency-select></select>
+                </label>
+                <label class="field"><span>Сумма бюджета</span>
+                    <input name="budget" type="number" min="0" step="0.01" placeholder="0" required>
+                </label>
+                <div class="form__error" data-error hidden></div>
+                <button class="btn btn--primary btn--block" type="submit">Создать счёт</button>
+            </form>
         </div>
     </div>
-    </section>
-    <section class="book">
-    <h2 class="bigTitle">Flydget - это ваша персональная
-    учетная книга для повседневных
-    расходов.</h2>
-    <img src="/app/imgs/desktop_4.png" alt="">
-    </section>
-    <section class="mission">
-    <h2 class="bigTitle">Тратьте ровно столько, сколько
-    требуется!</h2>
-    <span>Нашей миссией было разработать приложение, доступное для всех, которое помогает контролировать свои расходы и избавляться от лишних трат.</span>
-    </section>
-    <section class="call">
-    <h2 class="bigTitle">Начните пользоваться Flydget уже сейчас!</h2>
-    <div>
-        <span>Чтобы начать пользоваться просто пройдите по ссылке:</span>
-        <a class="flydgetButton" href="/app">Flydget</a>
+
+    <!-- Расход / Взнос -->
+    <div class="modal" id="modal-tx" hidden>
+        <div class="modal__card">
+            <h2 class="modal__title" id="tx-modal-title">Новый расход</h2>
+            <form id="form-tx" class="form" autocomplete="off">
+                <label class="field"><span>Название записи</span>
+                    <input name="name" maxlength="60" required placeholder="Например, продукты">
+                </label>
+                <label class="field"><span>Категория</span>
+                    <select name="category"></select>
+                </label>
+                <label class="field"><span>Сумма</span>
+                    <input name="amount" type="number" min="0.01" step="0.01" required placeholder="0">
+                </label>
+                <div class="form__error" data-error hidden></div>
+                <div class="modal__actions">
+                    <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+                    <button type="submit" class="btn btn--primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
     </div>
-    </section>
-    <footer>
-    <div class="row">
-        <h1 class="flydgetTitle">Flydget</h1>
-        <span class="footerText">Все права защищены</span>
+
+    <!-- Пополнение бюджета -->
+    <div class="modal" id="modal-topup" hidden>
+        <div class="modal__card">
+            <h2 class="modal__title">Пополнить бюджет</h2>
+            <p class="modal__text" id="topup-hint"></p>
+            <form id="form-topup" class="form" autocomplete="off">
+                <label class="field"><span>Сумма</span>
+                    <input name="amount" type="number" min="0.01" step="0.01" required placeholder="0">
+                </label>
+                <div class="form__error" data-error hidden></div>
+                <div class="modal__actions">
+                    <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+                    <button type="submit" class="btn btn--primary">Пополнить</button>
+                </div>
+            </form>
+        </div>
     </div>
-    <div class="row">
-        <span class="footerText">Сайт разработан в 2024 году.</span>
-        <span class="footerText">©Flybuk</span>
+
+    <!-- Новый счёт -->
+    <div class="modal" id="modal-account" hidden>
+        <div class="modal__card">
+            <h2 class="modal__title">Новый счёт</h2>
+            <form id="form-account" class="form" autocomplete="off">
+                <label class="field"><span>Название</span>
+                    <input name="name" maxlength="40" required placeholder="Например, Копилка">
+                </label>
+                <label class="field"><span>Тип счёта</span>
+                    <select name="type">
+                        <option value="regular">Обычный (расходы и бюджет)</option>
+                        <option value="savings">Накопительный (только взносы)</option>
+                    </select>
+                </label>
+                <label class="field"><span>Валюта</span>
+                    <select name="currency" data-currency-select></select>
+                </label>
+                <label class="field"><span>Начальная сумма</span>
+                    <input name="initial" type="number" min="0" step="0.01" value="0">
+                </label>
+                <div class="form__error" data-error hidden></div>
+                <div class="modal__actions">
+                    <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+                    <button type="submit" class="btn btn--primary">Создать</button>
+                </div>
+            </form>
+        </div>
     </div>
-    </footer>
+
+    <!-- Настройки -->
+    <div class="modal" id="modal-settings" hidden>
+        <div class="modal__card">
+            <h2 class="modal__title">Настройки</h2>
+            <div class="form">
+                <label class="field"><span>Валюта текущего счёта</span>
+                    <select id="settings-currency"></select>
+                </label>
+
+                <label class="field field--row">
+                    <span>Звуки интерфейса</span>
+                    <input type="checkbox" id="settings-sounds" checked>
+                </label>
+
+                <label class="field" id="settings-volume-field">
+                    <span>Громкость звуков: <span id="settings-volume-value">60%</span></span>
+                    <input type="range" id="settings-volume" min="0" max="100" step="1" value="60">
+                </label>
+
+                <div class="divider"></div>
+
+                <div class="field">
+                    <span>Данные</span>
+                    <div class="modal__actions modal__actions--start">
+                        <button class="btn btn--ghost" id="btn-export" type="button">Экспорт JSON</button>
+                        <button class="btn btn--ghost" id="btn-import" type="button">Импорт JSON</button>
+                        <input type="file" id="import-file" accept="application/json,.json" hidden>
+                    </div>
+                </div>
+                <p class="hint">Данные хранятся локально (IndexedDB) и доступны без интернета.</p>
+            </div>
+            <div class="modal__actions">
+                <button type="button" class="btn btn--primary" data-close>Готово</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подтверждение -->
+    <div class="modal" id="modal-confirm" hidden>
+        <div class="modal__card">
+            <h2 class="modal__title" id="confirm-title">Подтверждение</h2>
+            <p class="modal__text" id="confirm-text"></p>
+            <div class="modal__actions">
+                <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+                <button type="button" class="btn btn--danger" id="confirm-yes">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toasts" id="toasts"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/chart.js"></script>
+    <script src="js/sounds.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
 </body>
+
 </html>
